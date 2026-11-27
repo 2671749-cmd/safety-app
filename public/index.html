@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>조직 안전문화 진단</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header><div class="shell top"><a href="/" class="brand"><span aria-hidden="true">✓</span> 안전문화 진단</a><a href="/?admin" id="nav">관리자</a></div></header>
+  <main class="shell" id="main">
+    <section class="hero">
+      <h1>조직의 안전문화를<br>함께 살펴봅니다.</h1>
+      <p>최근 3개월 동안 업무에서 경험한 안전 관행을 돌아보고, 개선이 필요한 부분을 찾습니다.</p>
+    </section>
+    <section class="card">
+      <h2>진단 참여</h2>
+      <p>담당자가 공유한 설문 링크를 열고, 별도로 받은 일회용 참여 코드를 입력하세요.</p>
+    </section>
+  </main>
+  <template id="login">
+    <h1>관리자 로그인</h1>
+    <form class="card">
+      <label>비밀번호<input name="password" type="password" required maxlength="256" autocomplete="current-password"></label>
+      <button>로그인</button>
+    </form>
+  </template>
+  <template id="admin">
+    <div class="row"><div><h1>진단 운영</h1><p>진단 회차를 만들고 결과와 개선 과제를 관리합니다.</p></div><button type="button" class="secondary" id="logout">로그아웃</button></div>
+    <div class="layout">
+      <div>
+        <form class="card" id="create">
+          <h2>새 진단 회차</h2>
+          <label>회차명<input name="title" required maxlength="120"></label>
+          <label>조직명<input name="organization" required maxlength="120"></label>
+          <label>마감 일시 (입력 기기 시간대)<input name="endsAt" type="datetime-local" required></label>
+          <button>회차 개설</button>
+        </form>
+        <section class="card"><h2>회차 목록</h2><div id="campaigns"></div></section>
+      </div>
+      <div id="detail"><section class="card"><h2>회차 상세</h2><p>회차를 개설하거나 목록에서 선택하세요.</p></section></div>
+    </div>
+  </template>
+</body>
+</html>

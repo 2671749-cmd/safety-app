@@ -1,0 +1,334 @@
+const main = document.querySelector('#main');
+const params = new URLSearchParams(location.search);
+const labels = ['전혀 그렇지 않다', '그렇지 않다', '보통이다', '그렇다', '매우 그렇다', '경험 없음·판단 어려움'];
+let session = sessionStorage.getItem('safety-admin') || '';
+
+function node(tag, content, cls) {
+  const element = document.createElement(tag);
+  if (content != null) element.textContent = content;
+  if (cls) element.className = cls;
+  return element;
+}
+function link(label, href) {
+  const element = node('a', label);
+  element.href = href;
+  return element;
+}
+function button(label, fn, cls) {
+  const element = node('button', label, cls);
+  element.type = 'button';
+  element.onclick = fn;
+  return element;
+}
+function notice() {
+  const element = node('p', '', 'notice');
+  element.setAttribute('role', 'status');
+  return element;
+}
+async function api(path, data) {
+  const headers = {};
+  if (session && params.has('admin')) headers.Authorization = 'Bearer ' + session;
+  if (data !== undefined) headers['Content-Type'] = 'application/json';
+  const response = await fetch('/api/' + path, {
+    method: data === undefined ? 'GET' : 'POST',
+    headers,
+    body: data === undefined ? undefined : JSON.stringify(data),
+  });
+  const result = await response.json();
+  if (!response.ok) throw Object.assign(new Error(result.message), {status: response.status});
+  return result;
+}
+async function run(trigger, message, work) {
+  if (trigger) trigger.disabled = true;
+  message.textContent = '';
+  try {
+    await work();
+  } catch (error) {
+    message.textContent = error.message;
+  } finally {
+    if (trigger) trigger.disabled = false;
+  }
+}
+
+async function survey(id) {
+  main.classList.add('narrow');
+  const {title, organization, dimensions} = await api('survey/' + id);
+  const answers = Array(dimensions.length * 3).fill(undefined);
+  let step = 0;
+  let code = '';
+  function render() {
+    const area = dimensions[step];
+    const heading = node('h2', area.name);
+    heading.tabIndex = -1;
+    const progress = node('progress');
+    progress.max = dimensions.length;
+    progress.value = step + 1;
+    progress.setAttribute('aria-label', '설문 진행');
+    const form = node('form', null, 'card');
+    const message = notice();
+    form.append(node('p', (step + 1) + ' / ' + dimensions.length + ' 영역'), progress, heading);
+    area.questions.forEach((question, index) => {
+      const position = step * 3 + index;
+      const fieldset = node('fieldset');
+      const choices = node('div', null, 'choices');
+      fieldset.append(node('legend', question), choices);
+      labels.forEach((label, choice) => {
+        const value = choice < 5 ? choice + 1 : null;
+        const wrapper = node('label', null, 'choice');
+        const radio = node('input');
+        radio.type = 'radio';
+        radio.name = 'answer' + position;
+        radio.required = true;
+        radio.checked = answers[position] === value;
+        radio.onchange = () => { answers[position] = value; };
+        wrapper.append(radio, label);
+        choices.append(wrapper);
+      });
+      form.append(fieldset);
+    });
+    const last = step === dimensions.length - 1;
+    if (last) {
+      const label = node('label', '일회용 참여 코드');
+      const input = node('input');
+      input.required = true;
+      input.maxLength = 64;
+      input.autocomplete = 'off';
+      input.value = code;
+      input.oninput = () => { code = input.value; };
+      label.append(input);
+      form.append(label);
+    }
+    const controls = node('div', null, 'row');
+    if (step > 0) controls.append(button('이전', () => { step--; render(); }, 'secondary'));
+    const next = node('button', last ? '응답 제출' : '다음');
+    controls.append(next);
+    form.append(message, controls);
+    form.onsubmit = event => {
+      event.preventDefault();
+      if (!last) { step++; render(); return; }
+      void run(next, message, async () => {
+        await api('survey/' + id, {code, answers});
+        main.replaceChildren(node('h1', '응답을 제출했습니다'), node('p', '참여해 주셔서 감사합니다.'), link('홈으로', '/'));
+      });
+    };
+    main.replaceChildren(node('p', organization), node('h1', title),
+      node('p', '최근 3개월 동안 경험한 업무를 기준으로 선택하세요. 개인 식별 정보는 입력하지 않습니다.'), form);
+    heading.focus();
+  }
+  render();
+}
+
+function show(template) {
+  main.replaceChildren(document.querySelector('#' + template).content.cloneNode(true));
+}
+function login() {
+  show('login');
+  main.classList.add('narrow');
+  const form = main.querySelector('form');
+  const message = notice();
+  form.append(message);
+  form.onsubmit = event => {
+    event.preventDefault();
+    void run(event.submitter, message, async () => {
+      const result = await api('login', Object.fromEntries(new FormData(form)));
+      session = result.token;
+      sessionStorage.setItem('safety-admin', session);
+      await admin();
+    });
+  };
+}
+async function admin() {
+  if (!session) return login();
+  let campaigns;
+  try {
+    campaigns = await api('campaigns');
+  } catch (error) {
+    if (error.status !== 401) throw error;
+    session = '';
+    sessionStorage.removeItem('safety-admin');
+    return login();
+  }
+  main.classList.remove('narrow');
+  show('admin');
+  const detail = document.querySelector('#detail');
+  const list = document.querySelector('#campaigns');
+  const form = document.querySelector('#create');
+  const message = notice();
+  form.append(message);
+  document.querySelector('#logout').onclick = async () => {
+    try { await api('logout', {}); } finally {
+      sessionStorage.removeItem('safety-admin');
+      session = '';
+      login();
+    }
+  };
+  form.onsubmit = event => {
+    event.preventDefault();
+    void run(event.submitter, message, async () => {
+      const input = Object.fromEntries(new FormData(form));
+      input.endsAt = new Date(input.endsAt).toISOString();
+      const row = await api('campaigns', input);
+      campaigns.unshift({...row, open: true});
+      form.reset();
+      select(campaigns[0]);
+    });
+  };
+  function select(row) {
+    list.replaceChildren(...campaigns.map(item => {
+      const itemButton = button(item.title + ' · ' + (item.open ? '응답 중' : '마감'), () => select(item), 'secondary listButton');
+      if (item.id === row.id) itemButton.setAttribute('aria-current', 'true');
+      return itemButton;
+    }));
+    renderCampaign(detail, row, campaigns, () => select(row));
+  }
+  if (campaigns.length) select(campaigns[0]);
+  else list.append(node('p', '개설된 회차가 없습니다.'));
+}
+
+function renderCampaign(detail, row, campaigns, refresh) {
+  const panel = node('section', null, 'card');
+  const message = notice();
+  const controls = node('div', null, 'row');
+  const links = node('div', null, 'links');
+  const content = node('div');
+  const endpoint = 'campaigns/' + row.id;
+  panel.append(node('span', row.open ? '응답 중' : row.published ? '결과 공개' : '마감', 'pill'),
+    node('h2', row.title), node('p', row.organization + ' · 마감 ' + new Date(row.ends_at).toLocaleString('ko-KR')), links, controls, message);
+  detail.replaceChildren(panel, content);
+  if (row.open) {
+    links.append(link('직원 설문 링크', '/?survey=' + row.id));
+    const form = node('form');
+    const label = node('label', '발급할 코드 수');
+    const quantity = node('input');
+    Object.assign(quantity, { type: 'number', min: 1, max: 500, value: 10, required: true });
+    label.append(quantity);
+    const output = node('div');
+    form.append(label, node('button', '참여 코드 발급'), output);
+    form.onsubmit = event => {
+      event.preventDefault();
+      void run(event.submitter, message, async () => {
+        const codes = await api(endpoint + '/codes', {count: quantity.valueAsNumber});
+        const codeLabel = node('label', '발급된 코드 · 한 줄에 한 사람에게 배부');
+        const text = node('textarea');
+        Object.assign(text, { readOnly: true, value: codes.join('\n'), rows: Math.min(10, codes.length) });
+        codeLabel.append(text);
+        output.replaceChildren(codeLabel);
+        text.select();
+      });
+    };
+    const close = button('회차 마감', () => {
+      if (!confirm('마감하면 더 이상 응답을 받을 수 없습니다. 마감할까요?')) return;
+      void run(close, message, async () => { await api(endpoint + '/close', {}); row.open = false; refresh(); });
+    }, 'secondary');
+    controls.append(close);
+    panel.append(form);
+    return;
+  }
+  if (row.published) links.append(link('직원용 결과 링크', '/?results=' + row.id));
+  else {
+    const publish = button('결과 공개', () => void run(publish, message, async () => {
+      await api(endpoint + '/publish', {});
+      row.published = 1;
+      refresh();
+    }));
+    controls.append(publish);
+  }
+  void run(null, message, async () => {
+    const report = await api(endpoint + '/results');
+    const previous = campaigns.find(item => !item.open && item.ends_at < row.ends_at && item.organization === row.organization && item.version === row.version && item.id !== row.id);
+    const comparison = previous ? await api('campaigns/' + previous.id + '/results') : null;
+    content.append(reportCard(report, comparison), actionCard(report, endpoint, refresh));
+  });
+}
+
+function reportCard(report, comparison) {
+  const panel = node('section', null, 'card');
+  panel.append(node('h2', '영역별 진단 결과'));
+  if (comparison) panel.append(node('p', '비교 회차 · ' + comparison.campaign.title + ' / 회차별 응답자는 다를 수 있습니다.'));
+  report.results.forEach((area, i) => {
+    const group = node('div', null, 'score');
+    const heading = node('div', null, 'row');
+    heading.append(node('h3', area.name), node('strong', area.score === null ? '표본 기준 미충족' : area.score.toFixed(1) + '점'));
+    group.append(heading);
+    if (area.score !== null) {
+      const meter = node('meter');
+      Object.assign(meter, {min: 0, max: 100, value: area.score});
+      meter.setAttribute('aria-label', area.name + ' 점수');
+      const previous = comparison?.results[i];
+      let caption = '유효 응답 ' + area.count + '명';
+      if (previous?.score != null) {
+        const delta = area.score - previous.score;
+        caption += ' · 이전 ' + previous.score.toFixed(1) + '점 (' + previous.count + '명) · 변화 ' + (delta > 0 ? '+' : '') + delta.toFixed(1) + '점';
+      }
+      const details = node('details');
+      details.append(node('summary', '문항별 응답 분포'));
+      area.items.forEach(item => {
+        details.append(node('h3', item.question),
+          node('p', item.distribution ? item.distribution.map((n, j) => labels[j] + ' ' + n + '명').join(' · ') : '표본 기준 미충족'));
+      });
+      group.append(meter, node('p', caption), details);
+    }
+    panel.append(group);
+  });
+  return panel;
+}
+function actionCard(report, endpoint, refresh) {
+  const panel = node('section', null, 'card');
+  const message = notice();
+  panel.append(node('h2', '개선 과제'));
+  const actions = node('ul', null, 'actions');
+  report.actions.forEach(action => {
+    const item = node('li');
+    item.append(node('strong', action.title + (action.done ? ' · 완료' : ' · 진행 중')),
+      node('p', report.results[action.area].name + ' · ' + action.due + (action.owner ? ' · ' + action.owner : '')),
+      node('p', action.metric));
+    if (endpoint) {
+      const toggle = button(action.done ? '진행 중으로 변경' : '완료 처리', () => void run(toggle, message, async () => {
+        await api(endpoint + '/actions/' + action.id, {done: !action.done});
+        refresh();
+      }), 'secondary');
+      item.append(toggle);
+    }
+    actions.append(item);
+  });
+  panel.append(report.actions.length ? actions : node('p', '등록된 개선 과제가 없습니다.'), message);
+  if (!endpoint) return panel;
+  const form = node('form');
+  const areaLabel = node('label', '진단 영역');
+  const select = node('select');
+  select.name = 'area';
+  report.results.forEach(({name}, index) => { const option = node('option', name); option.value = index; select.append(option); });
+  areaLabel.append(select);
+  form.append(areaLabel);
+  for (const [name, label, type, max] of [['title', '과제명', 'text', 120], ['owner', '담당자', 'text', 120],
+    ['due', '완료 기한', 'date', 10], ['metric', '확인 지표', 'text', 240]]) {
+    const wrapper = node('label', label);
+    const input = node('input');
+    Object.assign(input, {name, type, maxLength: max, required: true});
+    wrapper.append(input);
+    form.append(wrapper);
+  }
+  form.append(node('button', '개선 과제 추가'));
+  form.onsubmit = event => {
+    event.preventDefault();
+    void run(event.submitter, message, async () => {
+      const input = Object.fromEntries(new FormData(form));
+      await api(endpoint + '/actions', {...input, area: Number(input.area)});
+      refresh();
+    });
+  };
+  panel.append(form);
+  return panel;
+}
+
+async function start() {
+  if (params.has('survey')) return survey(encodeURIComponent(params.get('survey')));
+  if (params.has('results')) {
+    const report = await api('results/' + encodeURIComponent(params.get('results')));
+    main.classList.add('narrow');
+    main.replaceChildren(node('p', report.campaign.organization), node('h1', report.campaign.title), reportCard(report), actionCard(report));
+    return;
+  }
+  if (params.has('admin')) await admin();
+}
+void start().catch(error => main.replaceChildren(node('h1', '화면을 열 수 없습니다'), node('p', error.message), link('홈으로', '/')));
