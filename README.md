@@ -35,7 +35,6 @@ pnpm start
 ## Vercel 배포
 
 1. Vercel 프로젝트에 GitHub 저장소를 연결합니다. 저장소 루트를 사용하고, Framework Preset은 NestJS, Node.js는 24.x를 선택합니다. 별도의 Output Directory 지정은 필요하지 않습니다.
-2. 프로젝트에 Neon 등 PostgreSQL을 연결합니다. Production 환경에 풀링 연결 문자열이 `DATABASE_URL` 또는 `POSTGRES_URL`로 설정돼 있는지 확인합니다. 앱이 처음 DB에 접속할 때 테이블을 생성합니다.
-3. Production 환경에 `SAFETY_ADMIN_PASSWORD`를 12자 이상으로 설정하고 재배포합니다. 관리자 접속 주소는 배포 주소에 `/?admin`을 붙인 주소입니다.
+2. 관리자 화면을 시연하려면 Production 환경에 `SAFETY_ADMIN_PASSWORD`를 12자 이상으로 설정하고 재배포합니다. 관리자 접속 주소는 배포 주소에 `/?admin`을 붙인 주소입니다. 홈페이지는 비밀번호 설정 전에도 열립니다.
 
-Vercel에서는 응답과 로그인 세션이 PostgreSQL에 저장됩니다. 환경 변수가 빠져 있으면 홈페이지는 열리고, 해당 기능을 사용할 때 필요한 설정이 화면에 표시됩니다. 로컬 SQLite 데이터는 자동으로 PostgreSQL로 옮겨지지 않습니다.
+Vercel 배포는 외부 DB 설정 없이 시연 모드로 동작합니다. 회차, 참여 코드, 응답, 로그인 세션은 함수 인스턴스의 메모리에 임시 저장됩니다. 재시작·재배포 또는 요청이 다른 인스턴스로 배정되면 이전 데이터나 로그인이 보이지 않을 수 있습니다. 시연에는 가상 데이터를 사용합니다. 로컬 실행은 기존 SQLite 파일을 사용합니다.

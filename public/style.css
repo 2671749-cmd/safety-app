@@ -13,6 +13,7 @@ header { background: #fff; border-bottom: 1px solid var(--line); }
 .shell { width: min(1120px, calc(100% - 36px)); margin: auto; }
 .top, .row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
 .top { min-height: 66px; }
+.demo { margin-top: 16px; padding: 10px 14px; border-radius: 9px; background: #fff1ce; color: #634817; }
 a { color: var(--green); }
 .brand { font-weight: 800; text-decoration: none; }
 .brand span { display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 6px; border-radius: 8px; color: white; background: var(--green); }

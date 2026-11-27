@@ -16,22 +16,26 @@ async function startApp(t, env) {
   ]);
 }
 
-test('Vercel serves the homepage before PostgreSQL is configured', {timeout: 15000}, async t => {
+test('Vercel starts with an in-memory demonstration store', {timeout: 15000}, async t => {
   const password = randomBytes(24).toString('hex');
-  const base = await startApp(t, {VERCEL: '1', DATABASE_URL: '', POSTGRES_URL: '', SAFETY_ADMIN_PASSWORD: password});
+  const base = await startApp(t, {VERCEL: '1', SAFETY_ADMIN_PASSWORD: password});
   const homepage = await fetch(base);
   assert.equal(homepage.status, 200);
   assert.match(await homepage.text(), /app\.js/);
+  assert.deepEqual(await (await fetch(base + '/api/mode')).json(), {demo: true});
   const login = await fetch(base + '/api/login', {
     method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({password}),
   });
-  assert.equal(login.status, 503);
-  assert.match((await login.json()).message, /DATABASE_URL/);
+  assert.equal(login.status, 201);
+  const {token} = await login.json();
+  const response = await fetch(base + '/api/campaigns', {headers: {Authorization: 'Bearer ' + token}});
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), []);
 });
 
 test('anonymous response, suppression, publication and improvement action', {timeout: 15000}, async t => {
   const password = randomBytes(24).toString('hex');
-  const base = await startApp(t, {VERCEL: '', DATABASE_URL: '', POSTGRES_URL: '', SAFETY_DB: ':memory:', SAFETY_ADMIN_PASSWORD: password});
+  const base = await startApp(t, {VERCEL: '', SAFETY_DB: ':memory:', SAFETY_ADMIN_PASSWORD: password});
   let token;
   async function request(path, body, status = body === undefined ? 200 : 201) {
     const response = await fetch(base + '/api/' + path, {

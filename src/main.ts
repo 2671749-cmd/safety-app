@@ -22,7 +22,7 @@ const field = (input: unknown, label: string, max = 120) => {
   return input.trim();
 };
 async function campaign(id: string, tx?: Store) {
-  const [row] = await (tx ?? await database()).all<Campaign>(tx ? 'SELECT * FROM campaign WHERE id = ? FOR UPDATE' : 'SELECT * FROM campaign WHERE id = ?', id);
+  const [row] = await (tx ?? await database()).all<Campaign>('SELECT * FROM campaign WHERE id = ?', id);
   if (!row) throw new NotFoundException('진단 회차를 찾을 수 없습니다.');
   return row;
 }
@@ -48,6 +48,11 @@ async function authorize(header?: string) {
 
 @Controller('api')
 class Api {
+  @Get('mode')
+  mode() {
+    return { demo: Boolean(process.env.VERCEL) };
+  }
+
   @Get('survey/:id')
   async survey(@Param('id') id: string) {
     const row = await campaign(id);

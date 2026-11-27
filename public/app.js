@@ -331,4 +331,5 @@ async function start() {
   }
   if (params.has('admin')) await admin();
 }
+void api('mode').then(({demo}) => { document.querySelector('#demo').hidden = !demo; }).catch(() => {});
 void start().catch(error => main.replaceChildren(node('h1', '화면을 열 수 없습니다'), node('p', error.message), link('홈으로', '/')));
