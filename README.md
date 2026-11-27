@@ -31,3 +31,11 @@ pnpm start
 - 문항을 수정해 새 회차에 적용하려면 `src/questions.ts`의 설문 버전을 함께 올립니다. 이미 개설된 회차는 저장된 문항을 사용합니다.
 - 회차마다 한 조직 전체를 집계합니다. 부서별 비교, 기존 Python 앱 연동, 운영 지표 자동 수집은 이 버전의 범위 밖입니다.
 - 기본 루프백 주소는 실행 PC에서만 접속할 수 있습니다. 여러 직원이 참여하는 시범 운영은 조직이 승인한 내부 호스트와 HTTPS 접속 경로에서 진행합니다. 발급 코드는 화면에 발급 직후 표시되며 서버는 해시만 보관합니다.
+
+## Vercel 배포
+
+1. Vercel 프로젝트에 GitHub 저장소를 연결합니다. 저장소 루트를 사용하고, Framework Preset은 NestJS, Node.js는 24.x를 선택합니다. 별도의 Output Directory 지정은 필요하지 않습니다.
+2. 프로젝트에 Neon 등 PostgreSQL을 연결합니다. Production 환경에 풀링 연결 문자열이 `DATABASE_URL` 또는 `POSTGRES_URL`로 설정돼 있는지 확인합니다. 앱이 처음 DB에 접속할 때 테이블을 생성합니다.
+3. Production 환경에 `SAFETY_ADMIN_PASSWORD`를 12자 이상으로 설정하고 재배포합니다. 관리자 접속 주소는 배포 주소에 `/?admin`을 붙인 주소입니다.
+
+Vercel에서는 응답과 로그인 세션이 PostgreSQL에 저장됩니다. 환경 변수가 빠져 있으면 홈페이지는 열리고, 해당 기능을 사용할 때 필요한 설정이 화면에 표시됩니다. 로컬 SQLite 데이터는 자동으로 PostgreSQL로 옮겨지지 않습니다.

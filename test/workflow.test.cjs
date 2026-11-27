@@ -4,17 +4,34 @@ const { randomBytes } = require('node:crypto');
 const { once } = require('node:events');
 const { test } = require('node:test');
 
-test('anonymous response, suppression, publication and improvement action', {timeout: 15000}, async t => {
-  const password = randomBytes(24).toString('hex');
+async function startApp(t, env) {
   const child = fork('dist/main.js', [], {
-    env: {...process.env, PORT: '0', HOST: '127.0.0.1', SAFETY_DB: ':memory:', SAFETY_ADMIN_PASSWORD: password},
+    env: {...process.env, PORT: '0', HOST: '127.0.0.1', ...env},
     stdio: ['ignore', 'ignore', 'inherit', 'ipc'],
   });
   t.after(() => child.kill());
-  const base = await Promise.race([
+  return Promise.race([
     once(child, 'message').then(([url]) => url),
     once(child, 'exit').then(([code]) => { throw new Error('Server exited: ' + code); }),
   ]);
+}
+
+test('Vercel serves the homepage before PostgreSQL is configured', {timeout: 15000}, async t => {
+  const password = randomBytes(24).toString('hex');
+  const base = await startApp(t, {VERCEL: '1', DATABASE_URL: '', POSTGRES_URL: '', SAFETY_ADMIN_PASSWORD: password});
+  const homepage = await fetch(base);
+  assert.equal(homepage.status, 200);
+  assert.match(await homepage.text(), /app\.js/);
+  const login = await fetch(base + '/api/login', {
+    method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({password}),
+  });
+  assert.equal(login.status, 503);
+  assert.match((await login.json()).message, /DATABASE_URL/);
+});
+
+test('anonymous response, suppression, publication and improvement action', {timeout: 15000}, async t => {
+  const password = randomBytes(24).toString('hex');
+  const base = await startApp(t, {VERCEL: '', DATABASE_URL: '', POSTGRES_URL: '', SAFETY_DB: ':memory:', SAFETY_ADMIN_PASSWORD: password});
   let token;
   async function request(path, body, status = body === undefined ? 200 : 201) {
     const response = await fetch(base + '/api/' + path, {
