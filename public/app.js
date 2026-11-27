@@ -51,7 +51,7 @@ async function run(trigger, message, work) {
 }
 
 async function survey(id, demoDimensions) {
-  main.classList.add('narrow');
+  main.classList.add('narrow', 'survey-view');
   const demo = Boolean(demoDimensions);
   const {title, organization, dimensions} = demo
     ? {title: '안전문화 진단 체험', organization: '가상 조직', dimensions: demoDimensions}
@@ -69,16 +69,23 @@ async function survey(id, demoDimensions) {
     progress.max = dimensions.length;
     progress.value = step + 1;
     progress.setAttribute('aria-label', '설문 진행');
-    const form = node('form', null, 'card');
+    const form = node('form', null, 'card survey-form');
     form.setAttribute('aria-labelledby', heading.id);
     const message = notice();
-    form.append(node('p', (step + 1) + ' / ' + dimensions.length + ' 영역'), progress, heading);
-    if (step === 0) form.append(node('p', '최근에 직접 경험한 일을 기준으로 선택하세요. 사례가 없거나 판단할 정보가 부족하면 “경험 없음·판단 어려움”을 선택하세요.'));
+    const stepInfo = node('div', null, 'survey-step row');
+    stepInfo.append(node('p', (step + 1) + ' / ' + dimensions.length + ' 영역'),
+      node('p', '문항 ' + (step * 3 + 1) + '–' + (step * 3 + 3)));
+    form.append(stepInfo, progress, heading);
+    if (step === 0) form.append(node('p', '최근에 직접 경험한 일을 기준으로 선택하세요. 사례가 없거나 판단할 정보가 부족하면 “경험 없음·판단 어려움”을 선택하세요.', 'survey-tip'));
     area.questions.forEach((question, index) => {
       const position = step * 3 + index;
-      const fieldset = node('fieldset');
+      const fieldset = node('fieldset', null, 'survey-question');
       const choices = node('div', null, 'choices');
-      fieldset.append(node('legend', question), choices);
+      const legend = node('legend');
+      const number = node('span', String(position + 1), 'question-number');
+      number.setAttribute('aria-hidden', 'true');
+      legend.append(number, question);
+      fieldset.append(legend, choices);
       labels.forEach((label, choice) => {
         const value = choice < 5 ? choice + 1 : null;
         const wrapper = node('label', null, 'choice');
@@ -88,7 +95,7 @@ async function survey(id, demoDimensions) {
         radio.required = true;
         radio.checked = answers[position] === value;
         radio.onchange = () => { answers[position] = value; };
-        wrapper.append(radio, label);
+        wrapper.append(radio, node('span', label));
         choices.append(wrapper);
       });
       form.append(fieldset);
@@ -105,7 +112,7 @@ async function survey(id, demoDimensions) {
       label.append(input);
       form.append(label);
     }
-    const controls = node('div', null, 'row');
+    const controls = node('div', null, 'row survey-controls');
     if (step > 0) controls.append(button('이전', () => { step--; render(); }, 'secondary'));
     const next = node('button', last ? (demo ? '체험 결과 보기' : '응답 제출') : '다음');
     controls.append(next);
@@ -122,9 +129,11 @@ async function survey(id, demoDimensions) {
         confirmation.focus();
       });
     };
-    main.replaceChildren(node('p', organization), node('h1', title),
+    const intro = node('section', null, 'survey-intro');
+    intro.append(node('p', organization, 'survey-organization'), node('h1', title),
       node('p', demo ? '가상 조직의 구성원이라고 생각하고 응답하세요. 답변은 서버로 전송되지 않습니다.'
-        : '최근 3개월 동안 경험한 업무를 기준으로 선택하세요. 개인 식별 정보는 입력하지 않습니다.'), form);
+        : '최근 3개월 동안 경험한 업무를 기준으로 선택하세요. 개인 식별 정보는 입력하지 않습니다.'));
+    main.replaceChildren(intro, form);
     heading.focus();
   }
   render();
