@@ -50,9 +50,12 @@ async function run(trigger, message, work) {
   }
 }
 
-async function survey(id) {
+async function survey(id, demoDimensions) {
   main.classList.add('narrow');
-  const {title, organization, dimensions} = await api('survey/' + id);
+  const demo = Boolean(demoDimensions);
+  const {title, organization, dimensions} = demo
+    ? {title: '안전문화 진단 체험', organization: '가상 조직', dimensions: demoDimensions}
+    : await api('survey/' + id);
   const answers = Array(dimensions.length * 3).fill(undefined);
   let step = 0;
   let code = '';
@@ -87,7 +90,7 @@ async function survey(id) {
       form.append(fieldset);
     });
     const last = step === dimensions.length - 1;
-    if (last) {
+    if (last && !demo) {
       const label = node('label', '일회용 참여 코드');
       const input = node('input');
       input.required = true;
@@ -100,19 +103,21 @@ async function survey(id) {
     }
     const controls = node('div', null, 'row');
     if (step > 0) controls.append(button('이전', () => { step--; render(); }, 'secondary'));
-    const next = node('button', last ? '응답 제출' : '다음');
+    const next = node('button', last ? (demo ? '체험 결과 보기' : '응답 제출') : '다음');
     controls.append(next);
     form.append(message, controls);
     form.onsubmit = event => {
       event.preventDefault();
       if (!last) { step++; render(); return; }
+      if (demo) { showDemoReport(dimensions, answers); return; }
       void run(next, message, async () => {
         await api('survey/' + id, {code, answers});
         main.replaceChildren(node('h1', '응답을 제출했습니다'), node('p', '참여해 주셔서 감사합니다.'), link('홈으로', '/'));
       });
     };
     main.replaceChildren(node('p', organization), node('h1', title),
-      node('p', '최근 3개월 동안 경험한 업무를 기준으로 선택하세요. 개인 식별 정보는 입력하지 않습니다.'), form);
+      node('p', demo ? '가상 조직의 구성원이라고 생각하고 응답하세요. 답변은 서버로 전송되지 않습니다.'
+        : '최근 3개월 동안 경험한 업무를 기준으로 선택하세요. 개인 식별 정보는 입력하지 않습니다.'), form);
     heading.focus();
   }
   render();
@@ -322,6 +327,13 @@ function actionCard(report, endpoint, refresh) {
 }
 
 async function start() {
+  if (params.has('demo')) {
+    const response = await fetch('/demo-survey.json');
+    if (!response.ok) throw new Error('체험용 설문을 불러오지 못했습니다.');
+    const dimensions = await response.json();
+    if (params.get('demo') === 'survey') return survey(null, dimensions);
+    return showDemoReport(dimensions);
+  }
   if (params.has('survey')) return survey(encodeURIComponent(params.get('survey')));
   if (params.has('results')) {
     const report = await api('results/' + encodeURIComponent(params.get('results')));
@@ -330,6 +342,41 @@ async function start() {
     return;
   }
   if (params.has('admin')) await admin();
+}
+
+function showDemoReport(dimensions, answers) {
+  const sample = Array.from({length: answers ? 9 : 10}, (_, person) =>
+    dimensions.flatMap((_, area) => Array.from({length: 3}, (_, item) => {
+      const baseline = [4, 3, 3, 2, 4, 4, 3, 3][area];
+      return Math.max(1, Math.min(5, baseline + (person * 2 + area + item) % 3 - 1));
+    })));
+  if (answers) sample.push(answers);
+  const results = dimensions.map((dimension, area) => {
+    const rows = sample.map(row => row.slice(area * 3, area * 3 + 3));
+    const means = rows.map(row => row.filter(value => value !== null))
+      .filter(values => values.length >= 2)
+      .map(values => values.reduce((sum, value) => sum + value, 0) / values.length);
+    const count = means.length;
+    const score = count >= 10 ? (means.reduce((sum, value) => sum + value, 0) / count - 1) * 25 : null;
+    const items = dimension.questions.map((question, index) => {
+      const values = rows.map(row => row[index]);
+      return {question, distribution: values.filter(value => value !== null).length >= 10
+        ? [1, 2, 3, 4, 5, null].map(value => values.filter(answer => answer === value).length) : null};
+    });
+    return {name: dimension.name, score, count, items};
+  });
+  const report = {results, actions: [{
+    area: 3, title: '아차사고 보고 후 처리 결과 공유', due: '예시 기한 30일', done: 0,
+    metric: '접수 후 7일 내 보고자에게 처리 현황을 안내한 비율',
+  }]};
+  main.classList.add('narrow');
+  const heading = node('h1', '가상 조직 진단 결과');
+  heading.tabIndex = -1;
+  main.replaceChildren(heading,
+    node('p', answers ? '가상 응답 9건에 이번 체험 응답 1건을 합산한 예시입니다.' : '가상 응답 10건으로 구성한 예시입니다.'),
+    reportCard(report), actionCard(report),
+    link(answers ? '다시 체험하기' : '진단 체험하기', '/?demo=survey'));
+  heading.focus();
 }
 void api('mode').then(({demo}) => { document.querySelector('#demo').hidden = !demo; }).catch(() => {});
 void start().catch(error => main.replaceChildren(node('h1', '화면을 열 수 없습니다'), node('p', error.message), link('홈으로', '/')));

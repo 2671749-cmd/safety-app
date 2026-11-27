@@ -21,7 +21,11 @@ test('Vercel starts with an in-memory demonstration store', {timeout: 15000}, as
   const base = await startApp(t, {VERCEL: '1', SAFETY_ADMIN_PASSWORD: password});
   const homepage = await fetch(base);
   assert.equal(homepage.status, 200);
-  assert.match(await homepage.text(), /app\.js/);
+  const html = await homepage.text();
+  assert.match(html, /app\.js/);
+  assert.match(html, /\?demo=survey/);
+  assert.match(html, /\?demo=results/);
+  assert.deepEqual(await (await fetch(base + '/demo-survey.json')).json(), require('../dist/questions').dimensions);
   assert.deepEqual(await (await fetch(base + '/api/mode')).json(), {demo: true});
   const login = await fetch(base + '/api/login', {
     method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({password}),
