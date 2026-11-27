@@ -14,23 +14,31 @@
   <header><div class="shell top"><a href="/" class="brand"><span aria-hidden="true">✓</span> 안전문화 진단</a><nav aria-label="주 메뉴"><a href="/?admin" id="nav">관리자</a></nav></div></header>
   <aside class="shell demo" id="demo" hidden><strong>시연 모드</strong> · 데이터는 임시 저장되며 새 서버 인스턴스에서 사라질 수 있습니다. 가상 데이터만 입력하세요.</aside>
   <main class="shell" id="main" tabindex="-1">
-    <section class="hero">
-      <div>
-        <img class="school-logo" src="/dong-a-university-logo.png" width="136" height="126" alt="동아대학교 로고">
+    <section class="hero landing-hero">
+      <div class="landing-intro">
         <h1>조직 안전문화 진단</h1>
         <p>최근 3개월 동안 업무에서 경험한 안전 관행을 돌아보고, 개선이 필요한 부분을 찾습니다.</p>
+        <div class="links hero-links" aria-label="진단 체험">
+          <a class="cta" href="/?demo=survey">진단 체험하기</a>
+          <a class="cta alt" href="/?demo=results">예시 결과 보기</a>
+        </div>
       </div>
-      <div class="links hero-links" aria-label="진단 체험">
-        <a class="cta" href="/?demo=survey">진단 체험하기</a>
-        <a class="cta alt" href="/?demo=results">예시 결과 보기</a>
-        <a class="cta alt" href="#survey-guide">설문 페이지 안내</a>
+      <div class="school-logos">
+        <img src="/dong-a-university-logo.png" width="136" height="126" alt="동아대학교 흑백 교표">
+        <img src="/dong-a-dadem-logo.png" width="1526" height="1499" alt="동아대학교 재난·비상관리 DADEM 로고">
       </div>
     </section>
-    <section class="card" aria-labelledby="purpose">
+    <nav class="landing-nav card" aria-label="첫 화면 목차">
+      <a href="#survey-purpose">조사 목적</a>
+      <a href="#survey-guide">설문 페이지 안내</a>
+      <a href="#survey-outcome">결과 안내</a>
+      <a href="#staff-survey">직원 설문 참여</a>
+    </nav>
+    <section class="card landing-card" id="survey-purpose" tabindex="-1" aria-labelledby="purpose">
       <h2 id="purpose">조사 목적</h2>
       <p>직원이 실제로 경험한 안전 관행을 살펴보고, 조직이 먼저 개선할 영역을 찾습니다. 결과에는 확인할 현장 기록, 개선 과제 예시, 개선 후 다시 측정할 지표가 함께 나옵니다.</p>
     </section>
-    <section class="card" id="survey-guide" tabindex="-1" aria-labelledby="guide-title">
+    <section class="card landing-card" id="survey-guide" tabindex="-1" aria-labelledby="guide-title">
       <h2 id="guide-title">설문 페이지별 안내</h2>
       <p>8페이지에 3문항씩, 총 24문항입니다. 최근 3개월간의 경험을 바탕으로 답하고, 판단하기 어려운 경우 해당 선택지를 고르세요.</p>
       <ol class="survey-guide">
@@ -43,10 +51,13 @@
         <li><h3>위험 인식과 판단</h3><p>작업 조건이 달라지면 위험을 다시 평가하고, 조치 후 남은 위험을 검토하는지 묻습니다.</p></li>
         <li><h3>조직 학습과 성과 확인</h3><p>사고와 아차사고의 교훈을 업무 절차에 반영하고, 예방 활동을 검토하는지 묻습니다.</p></li>
       </ol>
-      <p class="guide-outcome"><strong>설문 완료 후</strong> · 영역별 점수와 우선 검토 영역을 확인하고, 관련 현장 근거와 개선 예시를 살펴볼 수 있습니다.</p>
     </section>
-    <section class="card">
-      <h2>직원 설문 참여</h2>
+    <section class="card landing-card" id="survey-outcome" tabindex="-1" aria-labelledby="outcome-title">
+      <h2 id="outcome-title">결과 안내</h2>
+      <p class="guide-outcome">설문 완료 후 영역별 점수와 우선 검토 영역을 확인하고, 관련 현장 근거와 개선 예시를 살펴볼 수 있습니다.</p>
+    </section>
+    <section class="card landing-card" id="staff-survey" tabindex="-1" aria-labelledby="staff-title">
+      <h2 id="staff-title">직원 설문 참여</h2>
       <p>진행 중인 조직 진단은 담당자가 공유한 설문 링크와 일회용 참여 코드로 접속하세요. 첫 화면의 체험은 코드 없이 시작할 수 있습니다.</p>
     </section>
   </main>
