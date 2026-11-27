@@ -70,6 +70,7 @@ async function survey(id, demoDimensions) {
     const form = node('form', null, 'card');
     const message = notice();
     form.append(node('p', (step + 1) + ' / ' + dimensions.length + ' 영역'), progress, heading);
+    if (step === 0) form.append(node('p', '최근에 직접 경험한 일을 기준으로 선택하세요. 사례가 없거나 판단할 정보가 부족하면 “경험 없음·판단 어려움”을 선택하세요.'));
     area.questions.forEach((question, index) => {
       const position = step * 3 + index;
       const fieldset = node('fieldset');
@@ -242,19 +243,47 @@ function renderCampaign(detail, row, campaigns, refresh) {
     const report = await api(endpoint + '/results');
     const previous = campaigns.find(item => !item.open && item.ends_at < row.ends_at && item.organization === row.organization && item.version === row.version && item.id !== row.id);
     const comparison = previous ? await api('campaigns/' + previous.id + '/results') : null;
-    content.append(reportCard(report, comparison), actionCard(report, endpoint, refresh));
+    const actions = actionCard(report, endpoint, refresh);
+    content.append(reportCard(report, comparison, (index, guidance) => {
+      const form = actions.querySelector('form');
+      form.elements.area.value = index;
+      form.elements.namedItem('title').value = guidance.action;
+      form.elements.metric.value = guidance.metric;
+      form.elements.owner.focus();
+    }), actions);
   });
 }
 
-function reportCard(report, comparison) {
+function reportCard(report, comparison, prepareAction) {
   const panel = node('section', null, 'card');
   panel.append(node('h2', '영역별 진단 결과'));
+  const ranked = report.results.map((area, index) => ({...area, index}))
+    .filter(area => area.score !== null)
+    .sort((left, right) => left.score - right.score);
+  if (ranked.length) {
+    const summary = node('section', null, 'review');
+    summary.append(node('h3', '먼저 살펴볼 영역'),
+      node('p', '공개 기준을 충족한 영역 중 점수가 낮은 순서입니다. 개선 과제로 확정하기 전에 현장 기록을 확인하세요.'));
+    const priorities = node('ul');
+    ranked.slice(0, 2).forEach(area => {
+      const item = node('li');
+      item.append(link(area.name + ' · ' + area.score.toFixed(1) + '점', '#area-' + area.index));
+      priorities.append(item);
+    });
+    summary.append(priorities);
+    panel.append(summary);
+  }
+  panel.append(node('p', '응답 점수를 100점으로 환산했습니다. 영역은 3문항 중 2문항 이상에 숫자로 응답한 사람이 10명 이상일 때 표시합니다. 점수는 구성원의 경험을 바탕으로 한 비교 지표입니다.'));
   if (comparison) panel.append(node('p', '비교 회차 · ' + comparison.campaign.title + ' / 회차별 응답자는 다를 수 있습니다.'));
   report.results.forEach((area, i) => {
     const group = node('div', null, 'score');
+    group.id = 'area-' + i;
     const heading = node('div', null, 'row');
     heading.append(node('h3', area.name), node('strong', area.score === null ? '표본 기준 미충족' : area.score.toFixed(1) + '점'));
     group.append(heading);
+    if (area.source) group.append(node('small', '강의 근거 · ' + area.source));
+    const guidance = areaGuidance.get(area.name);
+    if (guidance) group.append(node('p', guidance.interpretation));
     if (area.score !== null) {
       const meter = node('meter');
       Object.assign(meter, {min: 0, max: 100, value: area.score});
@@ -272,6 +301,15 @@ function reportCard(report, comparison) {
           node('p', item.distribution ? item.distribution.map((n, j) => labels[j] + ' ' + n + '명').join(' · ') : '표본 기준 미충족'));
       });
       group.append(meter, node('p', caption), details);
+      if (guidance) {
+        const guide = node('details', null, 'guide');
+        guide.append(node('summary', '현장 확인과 개선 방법'),
+          node('h3', '확인할 현장 근거'), node('p', guidance.evidence),
+          node('h3', '개선 과제 예시'), node('p', guidance.action),
+          node('h3', '재측정 지표'), node('p', guidance.metric));
+        if (prepareAction) guide.append(button('이 내용으로 과제 작성', () => prepareAction(i, guidance), 'secondary'));
+        group.append(guide);
+      }
     }
     panel.append(group);
   });
@@ -363,7 +401,7 @@ function showDemoReport(dimensions, answers) {
       return {question, distribution: values.filter(value => value !== null).length >= 10
         ? [1, 2, 3, 4, 5, null].map(value => values.filter(answer => answer === value).length) : null};
     });
-    return {name: dimension.name, score, count, items};
+    return {name: dimension.name, source: dimension.source, score, count, items};
   });
   const report = {results, actions: [{
     area: 3, title: '아차사고 보고 후 처리 결과 공유', due: '예시 기한 30일', done: 0,
