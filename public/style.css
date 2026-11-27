@@ -33,6 +33,13 @@ h3 { font-size: 1rem; }
 p, small { color: var(--muted); }
 .hero { margin-bottom: 20px; padding: clamp(20px, 6vw, 58px); border-radius: 24px; background: #173d35; color: white; }
 .school-logo { display: block; width: clamp(98px, 18vw, 156px); height: auto; margin-bottom: 22px; border-radius: 50%; }
+#survey-guide { scroll-margin-top: 16px; }
+.survey-guide { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 24px; padding-left: 26px; }
+.survey-guide li { padding: 5px 0; }
+.survey-guide li::marker { color: var(--green); font-weight: 800; }
+.survey-guide h3 { margin-bottom: 4px; }
+.survey-guide p { margin: 0; }
+.guide-outcome { border-top: 1px solid var(--line); margin: 14px 0 0; padding-top: 12px; }
 .hero p { max-width: 520px; color: #d3e8de; margin-bottom: 0; }
 .hero .hero-links { margin: 24px 0 0; }
 .cta { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 9px 15px; border: 1px solid #d3e8de; border-radius: 9px; color: #173d35; background: #f1faf6; font-weight: 750; text-decoration: none; }
@@ -78,6 +85,7 @@ summary { cursor: pointer; color: var(--green); padding-block: 9px; min-height: 
 .actions li { margin-bottom: 10px; overflow-wrap: anywhere; }
 @media (max-width: 710px) { .layout { grid-template-columns: 1fr; } main { padding-top: 24px; } }
 @media (max-width: 480px) {
+  .survey-guide { grid-template-columns: 1fr; }
   .hero-links, .choices { display: grid; grid-template-columns: minmax(0, 1fr); }
   .choice { padding-inline: 12px; }
 }
