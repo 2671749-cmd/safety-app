@@ -13,6 +13,13 @@ header { background: #fff; border-bottom: 1px solid var(--line); }
 .shell { width: min(1120px, calc(100% - 36px)); margin: auto; }
 .top, .row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
 .top { min-height: 66px; }
+.top a { display: inline-flex; align-items: center; min-height: 44px; }
+.skip-link {
+  position: fixed; top: 8px; left: 8px; z-index: 2; transform: translateY(-200%);
+  padding: 10px 16px; border-radius: 8px; background: #fff; color: #173d35; font-weight: 800;
+}
+.skip-link:focus { transform: none; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .demo { margin-top: 16px; padding: 10px 14px; border-radius: 9px; background: #fff1ce; color: #634817; }
 a { color: var(--green); }
 .brand { font-weight: 800; text-decoration: none; }
@@ -24,10 +31,11 @@ h1 { font-size: clamp(2rem, 5vw, 3.35rem); line-height: 1.2; letter-spacing: -.0
 h2 { font-size: 1.24rem; }
 h3 { font-size: 1rem; }
 p, small { color: var(--muted); }
-.hero { margin-bottom: 20px; padding: clamp(25px, 6vw, 72px); border-radius: 24px; background: #173d35; color: white; }
+.hero { margin-bottom: 20px; padding: clamp(20px, 6vw, 58px); border-radius: 24px; background: #173d35; color: white; }
+.school-logo { display: block; width: clamp(98px, 18vw, 156px); height: auto; margin-bottom: 22px; border-radius: 50%; }
 .hero p { max-width: 520px; color: #d3e8de; margin-bottom: 0; }
 .hero .hero-links { margin: 24px 0 0; }
-.cta { display: inline-block; padding: 9px 15px; border: 1px solid #d3e8de; border-radius: 9px; color: #173d35; background: #f1faf6; font-weight: 750; text-decoration: none; }
+.cta { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 9px 15px; border: 1px solid #d3e8de; border-radius: 9px; color: #173d35; background: #f1faf6; font-weight: 750; text-decoration: none; }
 .cta.alt { color: #f1faf6; background: transparent; }
 .card { background: white; border: 1px solid var(--line); border-radius: 18px; padding: clamp(16px, 3vw, 26px); margin-bottom: 16px; }
 .layout { display: grid; grid-template-columns: minmax(230px, .85fr) minmax(0, 1.7fr); gap: 18px; margin-top: 16px; }
@@ -37,10 +45,11 @@ input:not([type=radio]), textarea, select {
   border: 1px solid #adbfba; border-radius: 9px; background: #fff; color: inherit; font: inherit;
 }
 textarea { resize: vertical; }
-button { cursor: pointer; font: inherit; font-weight: 700; border: 1px solid transparent; border-radius: 9px; padding: 8px 15px; background: var(--green); color: white; }
+button { cursor: pointer; min-height: 44px; font: inherit; font-weight: 700; border: 1px solid transparent; border-radius: 9px; padding: 8px 15px; background: var(--green); color: white; }
 button:disabled { opacity: .65; cursor: wait; }
 button.secondary { color: var(--green); background: #fff; border-color: var(--line); }
-:focus-visible { outline: 3px solid #2779a6; outline-offset: 3px; }
+:focus-visible { outline: 3px solid #11618b; outline-offset: 3px; }
+.hero :focus-visible { outline-color: #ffdc77; }
 .listButton { display: block; width: 100%; text-align: left; margin: 6px 0; overflow-wrap: anywhere; }
 .listButton[aria-current=true] { background: #e3f3ea; }
 .notice { margin: 12px 0; color: #8a2923; font-weight: 650; }
@@ -51,8 +60,9 @@ button.secondary { color: var(--green); background: #fff; border-color: var(--li
 fieldset { min-width: 0; padding: 10px 0 15px; margin: 0 0 12px; border: 0; border-bottom: 1px solid var(--line); }
 legend { padding: 0; font-weight: 700; }
 .choices { display: flex; flex-wrap: wrap; gap: 6px; }
-.choice { font-weight: 500; border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; margin: 0; cursor: pointer; }
+.choice { display: flex; align-items: center; min-height: 44px; font-weight: 500; border: 1px solid #adbfba; border-radius: 8px; padding: 5px 9px; margin: 0; cursor: pointer; }
 .choice:has(:checked) { background: #e3f3ea; border-color: var(--green); }
+.choice:has(:focus-visible) { outline: 3px solid #11618b; outline-offset: 2px; }
 input[type=radio] { accent-color: var(--green); margin-right: 5px; }
 progress, meter { width: 100%; height: 14px; accent-color: var(--green); }
 meter::-webkit-meter-optimum-value { background: var(--green); }
@@ -63,7 +73,11 @@ meter::-webkit-meter-optimum-value { background: var(--green); }
 .guide[open] summary { margin-bottom: 10px; }
 .guide h3 { margin-bottom: 3px; }
 details { margin-top: 6px; }
-summary { cursor: pointer; color: var(--green); }
+summary { cursor: pointer; color: var(--green); padding-block: 9px; min-height: 44px; }
 .actions { padding-left: 20px; }
 .actions li { margin-bottom: 10px; overflow-wrap: anywhere; }
 @media (max-width: 710px) { .layout { grid-template-columns: 1fr; } main { padding-top: 24px; } }
+@media (max-width: 480px) {
+  .hero-links, .choices { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .choice { padding-inline: 12px; }
+}

@@ -10,13 +10,17 @@
   <script defer src="/app.js"></script>
 </head>
 <body>
-  <header><div class="shell top"><a href="/" class="brand"><span aria-hidden="true">✓</span> 안전문화 진단</a><a href="/?admin" id="nav">관리자</a></div></header>
+  <a class="skip-link" href="#main">본문 바로가기</a>
+  <header><div class="shell top"><a href="/" class="brand"><span aria-hidden="true">✓</span> 안전문화 진단</a><nav aria-label="주 메뉴"><a href="/?admin" id="nav">관리자</a></nav></div></header>
   <aside class="shell demo" id="demo" hidden><strong>시연 모드</strong> · 데이터는 임시 저장되며 새 서버 인스턴스에서 사라질 수 있습니다. 가상 데이터만 입력하세요.</aside>
-  <main class="shell" id="main">
+  <main class="shell" id="main" tabindex="-1">
     <section class="hero">
-      <h1>조직의 안전문화를<br>함께 살펴봅니다.</h1>
-      <p>최근 3개월 동안 업무에서 경험한 안전 관행을 돌아보고, 개선이 필요한 부분을 찾습니다.</p>
-      <div class="links hero-links">
+      <div>
+        <img class="school-logo" src="/dong-a-dadem-logo.png" width="240" height="236" alt="동아대학교 재난·비상관리 DADEM 로고">
+        <h1>조직 안전문화 진단</h1>
+        <p>최근 3개월 동안 업무에서 경험한 안전 관행을 돌아보고, 개선이 필요한 부분을 찾습니다.</p>
+      </div>
+      <div class="links hero-links" aria-label="진단 체험">
         <a class="cta" href="/?demo=survey">진단 체험하기</a>
         <a class="cta alt" href="/?demo=results">예시 결과 보기</a>
       </div>

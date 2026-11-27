@@ -63,11 +63,14 @@ async function survey(id, demoDimensions) {
     const area = dimensions[step];
     const heading = node('h2', area.name);
     heading.tabIndex = -1;
+    heading.id = 'survey-area';
+    heading.append(node('span', ' · ' + dimensions.length + '개 영역 중 ' + (step + 1) + '번째', 'sr-only'));
     const progress = node('progress');
     progress.max = dimensions.length;
     progress.value = step + 1;
     progress.setAttribute('aria-label', '설문 진행');
     const form = node('form', null, 'card');
+    form.setAttribute('aria-labelledby', heading.id);
     const message = notice();
     form.append(node('p', (step + 1) + ' / ' + dimensions.length + ' 영역'), progress, heading);
     if (step === 0) form.append(node('p', '최근에 직접 경험한 일을 기준으로 선택하세요. 사례가 없거나 판단할 정보가 부족하면 “경험 없음·판단 어려움”을 선택하세요.'));
@@ -113,7 +116,10 @@ async function survey(id, demoDimensions) {
       if (demo) { showDemoReport(dimensions, answers); return; }
       void run(next, message, async () => {
         await api('survey/' + id, {code, answers});
-        main.replaceChildren(node('h1', '응답을 제출했습니다'), node('p', '참여해 주셔서 감사합니다.'), link('홈으로', '/'));
+        const confirmation = node('h1', '응답을 제출했습니다');
+        confirmation.tabIndex = -1;
+        main.replaceChildren(confirmation, node('p', '참여해 주셔서 감사합니다.'), link('홈으로', '/'));
+        confirmation.focus();
       });
     };
     main.replaceChildren(node('p', organization), node('h1', title),
